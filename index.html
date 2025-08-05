@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الأفعال الشاذة في اللغة الإنجليزية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Study Palette -->
+    <!-- Application Structure Plan: The application is designed as a single-page interactive tool to learn irregular verbs. It moves beyond a static list by offering three main sections: 'Explore Verbs' with an interactive card grid and pagination, 'Verb Groups' for pattern-based learning, and a 'Quiz' section for self-assessment. This structure supports different learning styles—browsing, pattern recognition, and active recall—making the learning process more engaging and effective than a simple table. A prominent search bar allows for quick lookups, enhancing usability. -->
+    <!-- Visualization & Content Choices: Report Info: A list of irregular verbs with V1, V2, V3, and Arabic meanings. Goal: To create an interactive learning and testing tool. Viz/Presentation Method: Interactive cards for verbs, filter buttons for verb groups, and a simple form for the quiz. Interaction: Search, filtering by pattern, clicking cards to reveal full details, and submitting quiz answers for immediate feedback. Justification: This interactive approach transforms passive reading into active learning, which is more effective for memorization. Grouping by patterns helps learners identify and remember verb forms more easily. Library/Method: Vanilla JavaScript for all logic, Tailwind CSS for styling. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fdfaf6;
+        }
+        .verb-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            transform-style: preserve-3d;
+        }
+        .verb-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .verb-card .front, .verb-card .back {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        .verb-card.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .verb-card .back {
+            transform: rotateY(180deg);
+        }
+        .nav-btn.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .filter-btn.active {
+            background-color: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+        #quiz-section, #verb-groups-section {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-600">الأفعال الشاذة الإنجليزية</h1>
+            <p class="text-stone-600 mt-2">أداة تفاعلية لاستكشاف وحفظ الأفعال الشاذة ومعانيها بالعربية</p>
+        </header>
+
+        <nav class="flex justify-center gap-2 mb-8">
+            <button id="nav-explore" class="nav-btn active px-4 py-2 bg-white rounded-lg shadow-sm font-semibold text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors">📚 استكشاف الأفعال</button>
+            <button id="nav-groups" class="nav-btn px-4 py-2 bg-white rounded-lg shadow-sm font-semibold text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors">🗂️ مجموعات الأفعال</button>
+            <button id="nav-quiz" class="nav-btn px-4 py-2 bg-white rounded-lg shadow-sm font-semibold text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors">✏️ اختبر نفسك</button>
+        </nav>
+
+        <div id="explore-section">
+            <div class="mb-8">
+                <input type="text" id="search-input" placeholder="🔍 ابحث عن فعل بالإنجليزية أو العربية..." class="w-full p-3 border border-stone-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <div id="verb-groups-section" class="mb-6 text-center">
+                <p class="mb-4 font-semibold text-stone-700">تصنيف الأفعال حسب النمط لتسهيل الحفظ:</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button class="filter-btn active px-3 py-1 border-2 border-stone-300 rounded-full text-sm font-semibold hover:bg-stone-200 transition" data-group="all">الكل</button>
+                    <button class="filter-btn px-3 py-1 border-2 border-stone-300 rounded-full text-sm font-semibold hover:bg-stone-200 transition" data-group="v1_v2_v3">V1 = V2 = V3 (مثل cut)</button>
+                    <button class="filter-btn px-3 py-1 border-2 border-stone-300 rounded-full text-sm font-semibold hover:bg-stone-200 transition" data-group="v2_v3">V2 = V3 (مثل buy)</button>
+                    <button class="filter-btn px-3 py-1 border-2 border-stone-300 rounded-full text-sm font-semibold hover:bg-stone-200 transition" data-group="v1_v3">V1 = V3 (مثل come)</button>
+                    <button class="filter-btn px-3 py-1 border-2 border-stone-300 rounded-full text-sm font-semibold hover:bg-stone-200 transition" data-group="diff">V1 ≠ V2 ≠ V3 (مثل go)</button>
+                </div>
+            </div>
+
+            <div id="verb-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                <!-- Verb cards will be inserted here by JavaScript -->
+            </div>
+            <p id="no-results" class="text-center text-stone-500 py-10 hidden">لم يتم العثور على نتائج.</p>
+
+            <div id="pagination" class="flex justify-center items-center gap-4 mt-8">
+                <!-- Pagination controls will be inserted here -->
+            </div>
+        </div>
+
+        <div id="quiz-section" class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-bold text-center mb-4 text-blue-600">اختبار الأفعال الشاذة</h2>
+            <div id="quiz-content" class="text-center">
+                <p class="mb-2 text-lg">ما هو التصريف الثاني (V2) والثالث (V3) للفعل:</p>
+                <p id="quiz-verb" class="text-4xl font-bold text-emerald-600 mb-4"></p>
+                <div class="grid sm:grid-cols-2 gap-4 max-w-md mx-auto">
+                    <input type="text" id="v2-input" placeholder="التصريف الثاني (V2)" class="p-2 border border-stone-300 rounded-md text-center focus:ring-2 focus:ring-emerald-500">
+                    <input type="text" id="v3-input" placeholder="التصريف الثالث (V3)" class="p-2 border border-stone-300 rounded-md text-center focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button id="submit-quiz" class="mt-4 px-6 py-2 bg-emerald-500 text-white font-bold rounded-lg hover:bg-emerald-600 transition-transform transform hover:scale-105">تحقق من الإجابة</button>
+                <div id="quiz-feedback" class="mt-4 font-semibold h-6"></div>
+            </div>
+            <div class="flex justify-between items-center mt-6 text-lg">
+                <p>النتيجة: <span id="quiz-score" class="font-bold">0</span></p>
+                <button id="next-question" class="px-4 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">السؤال التالي ←</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const verbs = [
+            { v1: 'abide', v2: 'abode', v3: 'abode', meaning: 'يلتزم / يقيم' },
+            { v1: 'arise', v2: 'arose', v3: 'arisen', meaning: 'ينشأ / ينهض' },
+            { v1: 'awake', v2: 'awoke', v3: 'awoken', meaning: 'يستيقظ' },
+            { v1: 'be', v2: 'was / were', v3: 'been', meaning: 'يكون' },
+            { v1: 'bear', v2: 'bore', v3: 'born / borne', meaning: 'يحمل / يلد' },
+            { v1: 'beat', v2: 'beat', v3: 'beaten', meaning: 'يهزم / يضرب' },
+            { v1: 'become', v2: 'became', v3: 'become', meaning: 'يصبح' },
+            { v1: 'begin', v2: 'began', v3: 'begun', meaning: 'يبدأ' },
+            { v1: 'bend', v2: 'bent', v3: 'bent', meaning: 'يثني / ينحني' },
+            { v1: 'bet', v2: 'bet', v3: 'bet', meaning: 'يراهن' },
+            { v1: 'bid', v2: 'bid / bade', v3: 'bid / bidden', meaning: 'يعرض (سعر) / يأمر' },
+            { v1: 'bind', v2: 'bound', v3: 'bound', meaning: 'يربط' },
+            { v1: 'bite', v2: 'bit', v3: 'bitten', meaning: 'يعض' },
+            { v1: 'bleed', v2: 'bled', v3: 'bled', meaning: 'ينزف' },
+            { v1: 'blow', v2: 'blew', v3: 'blown', meaning: 'يهب / ينفخ' },
+            { v1: 'break', v2: 'broke', v3: 'broken', meaning: 'يكسر' },
+            { v1: 'breed', v2: 'bred', v3: 'bred', meaning: 'يربي / يتكاثر' },
+            { v1: 'bring', v2: 'brought', v3: 'brought', meaning: 'يحضر' },
+            { v1: 'broadcast', v2: 'broadcast', v3: 'broadcast', meaning: 'يذيع / يبث' },
+            { v1: 'build', v2: 'built', v3: 'built', meaning: 'يبني' },
+            { v1: 'burn', v2: 'burnt / burned', v3: 'burnt / burned', meaning: 'يحرق' },
+            { v1: 'burst', v2: 'burst', v3: 'burst', meaning: 'ينفجر' },
+            { v1: 'buy', v2: 'bought', v3: 'bought', meaning: 'يشتري' },
+            { v1: 'cast', v2: 'cast', v3: 'cast', meaning: 'يرمي / يلقي' },
+            { v1: 'catch', v2: 'caught', v3: 'caught', meaning: 'يمسك / يصطاد' },
+            { v1: 'choose', v2: 'chose', v3: 'chosen', meaning: 'يختار' },
+            { v1: 'cling', v2: 'clung', v3: 'clung', meaning: 'يتشبث' },
+            { v1: 'come', v2: 'came', v3: 'come', meaning: 'يأتي' },
+            { v1: 'cost', v2: 'cost', v3: 'cost', meaning: 'يكلف' },
+            { v1: 'creep', v2: 'crept', v3: 'crept', meaning: 'يزحف' },
+            { v1: 'cut', v2: 'cut', v3: 'cut', meaning: 'يقطع' },
+            { v1: 'deal', v2: 'dealt', v3: 'dealt', meaning: 'يتعامل' },
+            { v1: 'dig', v2: 'dug', v3: 'dug', meaning: 'يحفر' },
+            { v1: 'do', v2: 'did', v3: 'done', meaning: 'يفعل' },
+            { v1: 'draw', v2: 'drew', v3: 'drawn', meaning: 'يرسم / يسحب' },
+            { v1: 'dream', v2: 'dreamt / dreamed', v3: 'dreamt / dreamed', meaning: 'يحلم' },
+            { v1: 'drink', v2: 'drank', v3: 'drunk', meaning: 'يشرب' },
+            { v1: 'drive', v2: 'drove', v3: 'driven', meaning: 'يقود' },
+            { v1: 'eat', v2: 'ate', v3: 'eaten', meaning: 'يأكل' },
+            { v1: 'fall', v2: 'fell', v3: 'fallen', meaning: 'يسقط' },
+            { v1: 'feed', v2: 'fed', v3: 'fed', meaning: 'يطعم' },
+            { v1: 'feel', v2: 'felt', v3: 'felt', meaning: 'يشعر' },
+            { v1: 'fight', v2: 'fought', v3: 'fought', meaning: 'يقاتل' },
+            { v1: 'find', v2: 'found', v3: 'found', meaning: 'يجد' },
+            { v1: 'flee', v2: 'fled', v3: 'fled', meaning: 'يهرب' },
+            { v1: 'fling', v2: 'flung', v3: 'flung', meaning: 'يقذف' },
+            { v1: 'fly', v2: 'flew', v3: 'flown', meaning: 'يطير' },
+            { v1: 'forbid', v2: 'forbade', v3: 'forbidden', meaning: 'يمنع' },
+            { v1: 'forget', v2: 'forgot', v3: 'forgotten', meaning: 'ينسى' },
+            { v1: 'forgive', v2: 'forgave', v3: 'forgiven', meaning: 'يسامح' },
+            { v1: 'freeze', v2: 'froze', v3: 'frozen', meaning: 'يتجمد' },
+            { v1: 'get', v2: 'got', v3: 'got / gotten', meaning: 'يحصل على' },
+            { v1: 'give', v2: 'gave', v3: 'given', meaning: 'يعطي' },
+            { v1: 'go', v2: 'went', v3: 'gone', meaning: 'يذهب' },
+            { v1: 'grow', v2: 'grew', v3: 'grown', meaning: 'ينمو / يزرع' },
+            { v1: 'hang', v2: 'hung', v3: 'hung', meaning: 'يعلق' },
+            { v1: 'have', v2: 'had', v3: 'had', meaning: 'يملك / يتناول' },
+            { v1: 'hear', v2: 'heard', v3: 'heard', meaning: 'يسمع' },
+            { v1: 'hide', v2: 'hid', v3: 'hidden', meaning: 'يختبئ / يخفي' },
+            { v1: 'hit', v2: 'hit', v3: 'hit', meaning: 'يضرب' },
+            { v1: 'hold', v2: 'held', v3: 'held', meaning: 'يمسك / يقيم' },
+            { v1: 'hurt', v2: 'hurt', v3: 'hurt', meaning: 'يؤذي' },
+            { v1: 'keep', v2: 'kept', v3: 'kept', meaning: 'يحافظ على' },
+            { v1: 'know', v2: 'knew', v3: 'known', meaning: 'يعرف' },
+            { v1: 'lay', v2: 'laid', v3: 'laid', meaning: 'يضع / يفرش' },
+            { v1: 'lead', v2: 'led', v3: 'led', meaning: 'يقود' },
+            { v1: 'leave', v2: 'left', v3: 'left', meaning: 'يغادر / يترك' },
+            { v1: 'lend', v2: 'lent', v3: 'lent', meaning: 'يقرض' },
+            { v1: 'let', v2: 'let', v3: 'let', meaning: 'يدع / يسمح' },
+            { v1: 'lie', v2: 'lay', v3: 'lain', meaning: 'يستلقي' },
+            { v1: 'light', v2: 'lit / lighted', v3: 'lit / lighted', meaning: 'يضيء' },
+            { v1: 'lose', v2: 'lost', v3: 'lost', meaning: 'يخسر / يفقد' },
+            { v1: 'make', v2: 'made', v3: 'made', meaning: 'يصنع' },
+            { v1: 'mean', v2: 'meant', v3: 'meant', meaning: 'يعني' },
+            { v1: 'meet', v2: 'met', v3: 'met', meaning: 'يقابل' },
+            { v1: 'pay', v2: 'paid', v3: 'paid', meaning: 'يدفع' },
+            { v1: 'put', v2: 'put', v3: 'put', meaning: 'يضع' },
+            { v1: 'read', v2: 'read', v3: 'read', meaning: 'يقرأ' },
+            { v1: 'ride', v2: 'rode', v3: 'ridden', meaning: 'يركب' },
+            { v1: 'ring', v2: 'rang', v3: 'rung', meaning: 'يرن / يتصل' },
+            { v1: 'rise', v2: 'rose', v3: 'risen', meaning: 'يرتفع / ينهض' },
+            { v1: 'run', v2: 'ran', v3: 'run', meaning: 'يركض' },
+            { v1: 'say', v2: 'said', v3: 'said', meaning: 'يقول' },
+            { v1: 'see', v2: 'saw', v3: 'seen', meaning: 'يرى' },
+            { v1: 'seek', v2: 'sought', v3: 'sought', meaning: 'يبحث عن' },
+            { v1: 'sell', v2: 'sold', v3: 'sold', meaning: 'يبيع' },
+            { v1: 'send', v2: 'sent', v3: 'sent', meaning: 'يرسل' },
+            { v1: 'set', v2: 'set', v3: 'set', meaning: 'يحدد / يضع' },
+            { v1: 'shake', v2: 'shook', v3: 'shaken', meaning: 'يهز' },
+            { v1: 'shine', v2: 'shone', v3: 'shone', meaning: 'يشرق / يلمع' },
+            { v1: 'shoot', v2: 'shot', v3: 'shot', meaning: 'يطلق النار / يصور' },
+            { v1: 'show', v2: 'showed', v3: 'shown', meaning: 'يظهر / يعرض' },
+            { v1: 'shut', v2: 'shut', v3: 'shut', meaning: 'يغلق' },
+            { v1: 'sing', v2: 'sang', v3: 'sung', meaning: 'يغني' },
+            { v1: 'sink', v2: 'sank', v3: 'sunk', meaning: 'يغرق' },
+            { v1: 'sit', v2: 'sat', v3: 'sat', meaning: 'يجلس' },
+            { v1: 'sleep', v2: 'slept', v3: 'slept', meaning: 'ينام' },
+            { v1: 'speak', v2: 'spoke', v3: 'spoken', meaning: 'يتكلم' },
+            { v1: 'spend', v2: 'spent', v3: 'spent', meaning: 'يقضي / ينفق' },
+            { v1: 'stand', v2: 'stood', v3: 'stood', meaning: 'يقف' },
+            { v1: 'steal', v2: 'stole', v3: 'stolen', meaning: 'يسرق' },
+            { v1: 'stick', v2: 'stuck', v3: 'stuck', meaning: 'يلصق / يلتصق' },
+            { v1: 'swim', v2: 'swam', v3: 'swum', meaning: 'يسبح' },
+            { v1: 'take', v2: 'took', v3: 'taken', meaning: 'يأخذ' },
+            { v1: 'teach', v2: 'taught', v3: 'taught', meaning: 'يعلم' },
+            { v1: 'tear', v2: 'tore', v3: 'torn', meaning: 'يمزق' },
+            { v1: 'tell', v2: 'told', v3: 'told', meaning: 'يخبر' },
+            { v1: 'think', v2: 'thought', v3: 'thought', meaning: 'يفكر' },
+            { v1: 'throw', v2: 'threw', v3: 'thrown', meaning: 'يرمي' },
+            { v1: 'understand', v2: 'understood', v3: 'understood', meaning: 'يفهم' },
+            { v1: 'wake', v2: 'woke', v3: 'woken', meaning: 'يستيقظ' },
+            { v1: 'wear', v2: 'wore', v3: 'worn', meaning: 'يرتدي' },
+            { v1: 'win', v2: 'won', v3: 'won', meaning: 'يفوز' },
+            { v1: 'write', v2: 'wrote', v3: 'written', meaning: 'يكتب' },
+        ];
+
+        let currentPage = 1;
+        const itemsPerPage = 12;
+        let currentFilter = 'all';
+        let filteredVerbs = [...verbs];
+
+        const verbGrid = document.getElementById('verb-grid');
+        const paginationContainer = document.getElementById('pagination');
+        const searchInput = document.getElementById('search-input');
+        const noResults = document.getElementById('no-results');
+        
+        const exploreSection = document.getElementById('explore-section');
+        const quizSection = document.getElementById('quiz-section');
+        const groupsSection = document.getElementById('verb-groups-section');
+
+        const navExplore = document.getElementById('nav-explore');
+        const navGroups = document.getElementById('nav-groups');
+        const navQuiz = document.getElementById('nav-quiz');
+
+        function renderVerbs() {
+            verbGrid.innerHTML = '';
+            noResults.classList.add('hidden');
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const paginatedVerbs = filteredVerbs.slice(start, end);
+
+            if (paginatedVerbs.length === 0) {
+                noResults.classList.remove('hidden');
+            }
+
+            paginatedVerbs.forEach(verb => {
+                const card = document.createElement('div');
+                card.className = 'verb-card bg-white rounded-lg shadow-md p-4 cursor-pointer flex flex-col justify-center items-center aspect-square';
+                card.innerHTML = `
+                    <div class="front text-center">
+                        <h3 class="text-2xl font-bold text-blue-600">${verb.v1}</h3>
+                        <p class="text-sm text-stone-500 mt-2">(انقر لعرض التفاصيل)</p>
+                    </div>
+                    <div class="back absolute top-0 left-0 w-full h-full bg-blue-600 text-white rounded-lg p-4 flex flex-col justify-center items-center text-center">
+                        <p class="font-semibold">V2: <span class="font-normal">${verb.v2}</span></p>
+                        <p class="font-semibold">V3: <span class="font-normal">${verb.v3}</span></p>
+                        <p class="mt-2 text-blue-100">${verb.meaning}</p>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    card.classList.toggle('is-flipped');
+                });
+                verbGrid.appendChild(card);
+            });
+        }
+
+        function renderPagination() {
+            paginationContainer.innerHTML = '';
+            const pageCount = Math.ceil(filteredVerbs.length / itemsPerPage);
+
+            if (pageCount <= 1) return;
+
+            for (let i = 1; i <= pageCount; i++) {
+                const button = document.createElement('button');
+                button.innerText = i;
+                button.className = `px-3 py-1 rounded-md font-semibold transition-colors ${currentPage === i ? 'bg-blue-600 text-white' : 'bg-white text-blue-600 border border-blue-200 hover:bg-blue-50'}`;
+                button.addEventListener('click', () => {
+                    currentPage = i;
+                    renderVerbs();
+                    renderPagination();
+                });
+                paginationContainer.appendChild(button);
+            }
+        }
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            filteredVerbs = verbs.filter(verb => {
+                const matchesSearch = verb.v1.toLowerCase().includes(searchTerm) || verb.meaning.includes(searchTerm);
+                
+                if (!matchesSearch) return false;
+
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'v1_v2_v3') return verb.v1 === verb.v2 && verb.v2 === verb.v3;
+                if (currentFilter === 'v2_v3') return verb.v2.split(' / ')[0] === verb.v3.split(' / ')[0] && verb.v1 !== verb.v2.split(' / ')[0];
+                if (currentFilter === 'v1_v3') return verb.v1 === verb.v3;
+                if (currentFilter === 'diff') return verb.v1 !== verb.v2 && verb.v2 !== verb.v3 && verb.v1 !== verb.v3;
+                
+                return true;
+            });
+
+            currentPage = 1;
+            renderVerbs();
+            renderPagination();
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        
+        document.querySelectorAll('.filter-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                document.querySelector('.filter-btn.active').classList.remove('active');
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.group;
+                applyFilters();
+            });
+        });
+
+        navExplore.addEventListener('click', () => {
+            exploreSection.style.display = 'block';
+            quizSection.style.display = 'none';
+            groupsSection.style.display = 'none';
+            document.querySelector('.nav-btn.active').classList.remove('active');
+            navExplore.classList.add('active');
+        });
+
+        navGroups.addEventListener('click', () => {
+            exploreSection.style.display = 'block';
+            quizSection.style.display = 'none';
+            groupsSection.style.display = 'block';
+            document.querySelector('.nav-btn.active').classList.remove('active');
+            navGroups.classList.add('active');
+        });
+
+        navQuiz.addEventListener('click', () => {
+            exploreSection.style.display = 'none';
+            quizSection.style.display = 'block';
+            loadNewQuestion();
+            document.querySelector('.nav-btn.active').classList.remove('active');
+            navQuiz.classList.add('active');
+        });
+
+        // Quiz Logic
+        const quizVerbEl = document.getElementById('quiz-verb');
+        const v2Input = document.getElementById('v2-input');
+        const v3Input = document.getElementById('v3-input');
+        const submitQuizBtn = document.getElementById('submit-quiz');
+        const quizFeedback = document.getElementById('quiz-feedback');
+        const quizScoreEl = document.getElementById('quiz-score');
+        const nextQuestionBtn = document.getElementById('next-question');
+        let currentQuizVerb = null;
+        let score = 0;
+
+        function loadNewQuestion() {
+            currentQuizVerb = verbs[Math.floor(Math.random() * verbs.length)];
+            quizVerbEl.textContent = currentQuizVerb.v1;
+            v2Input.value = '';
+            v3Input.value = '';
+            quizFeedback.textContent = '';
+            quizFeedback.className = 'mt-4 font-semibold h-6';
+            v2Input.disabled = false;
+            v3Input.disabled = false;
+            submitQuizBtn.disabled = false;
+        }
+
+        function checkAnswer() {
+            const v2Answer = v2Input.value.trim().toLowerCase();
+            const v3Answer = v3Input.value.trim().toLowerCase();
+            const correctV2 = currentQuizVerb.v2.split(' / ').map(v => v.trim().toLowerCase());
+            const correctV3 = currentQuizVerb.v3.split(' / ').map(v => v.trim().toLowerCase());
+
+            if (correctV2.includes(v2Answer) && correctV3.includes(v3Answer)) {
+                quizFeedback.textContent = '✅ إجابة صحيحة!';
+                quizFeedback.classList.add('text-green-600');
+                score++;
+                quizScoreEl.textContent = score;
+            } else {
+                quizFeedback.textContent = `❌ خطأ. الصحيح: ${currentQuizVerb.v2} / ${currentQuizVerb.v3}`;
+                quizFeedback.classList.add('text-red-600');
+            }
+            v2Input.disabled = true;
+            v3Input.disabled = true;
+            submitQuizBtn.disabled = true;
+        }
+
+        submitQuizBtn.addEventListener('click', checkAnswer);
+        nextQuestionBtn.addEventListener('click', loadNewQuestion);
+        
+        v2Input.addEventListener('keypress', (e) => { if (e.key === 'Enter') v3Input.focus(); });
+        v3Input.addEventListener('keypress', (e) => { if (e.key === 'Enter') checkAnswer(); });
+
+        // Initial render
+        applyFilters();
+
+    </script>
+</body>
+</html>
